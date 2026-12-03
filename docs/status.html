@@ -1571,7 +1571,7 @@ return function (text, level) { var q = new QR(-1, L[level || "M"]); q.addData(t
           if (my === gen) sigLink = new URL("ok", location.href.split("#")[0]).href + "#" + b64u(all);
         } catch { sigLink = ""; }
         sigFile = null;
-        if (my === gen && sigLink) { try { const f = await cardPng(); if (my === gen) sigFile = f; } catch (e) { console.warn(e); } }
+        if (my === gen && sigLink && canImg()) { try { const f = await cardPng(); if (my === gen) sigFile = f; } catch (e) { console.warn(e); } }
         if (my === gen) upd();
       };
       // Freigabe als Bild (ohne langen Link): Unterschrift + QR-Code, den der Werkstattplaner liest
@@ -1610,7 +1610,7 @@ return function (text, level) { var q = new QR(-1, L[level || "M"]); q.addData(t
         requestAnimationFrame(size); addEventListener("resize", size);
       }
       const msg = (mitLink) => { const now = new Date(); return `✅ Auftragsfreigabe: Ich, ${n.value.trim()}, beauftrage die Arbeiten laut Kostenvoranschlag${kv.n ? " " + kv.n : ""} über voraussichtlich ${eur(kv.s)} an ${d.a || "meinem Auto"}${d.z ? " (" + d.z + ")" : ""}. Freigegeben am ${now.toLocaleDateString("de-DE")} um ${now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr.${mitLink && sigLink ? "\n\n✍️ Meine Unterschrift (für die Werkstatt):\n" + sigLink : ""}`; };
-      const canImg = () => { try { return !!(sigFile && navigator.canShare && navigator.canShare({ files: [sigFile] })); } catch { return false; } };
+      const canImg = () => false && (() => { try { return !!(sigFile && navigator.canShare && navigator.canShare({ files: [sigFile] })); } catch { return false; } })();
       const upd = () => {
         const ok = c.checked && n.value.trim().length > 1 && (!canSig || !!sigLink); snd.setAttribute("aria-disabled", String(!ok));
         snd.href = ok ? waUrl(msg(true)) : "#";
