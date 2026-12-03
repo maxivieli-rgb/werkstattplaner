@@ -255,7 +255,7 @@ h2 { margin: 0; font-size: .74rem; letter-spacing: .09em; text-transform: upperc
     const kvOk = document.getElementById("kvOk") || document.getElementById("kvOk2");
     if (kvOk) kvOk.addEventListener("click", (ev) => {
       ev.preventDefault();
-      const canSig = !!(live && kv.ap && window.crypto && crypto.subtle);
+      const canSig = !!(live && window.crypto && crypto.subtle);
       const sh = document.createElement("div"); sh.className = "sheet"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", "Auftrag freigeben");
       sh.innerHTML = `<div class="in"><h3>Auftrag freigeben</h3>
         <label><input type="checkbox" id="kvC"> <span>Ich beauftrage die Arbeiten laut Kostenvoranschlag${kv.n ? " " + esc(kv.n) : ""} über voraussichtlich <b>${eur(kv.s)}</b> an ${esc(d.a || "meinem Auto")}${d.z ? " (" + esc(d.z) + ")" : ""}. Mehrarbeiten nur nach Rücksprache.</span></label>
@@ -288,7 +288,7 @@ h2 { margin: 0; font-size: .74rem; letter-spacing: .09em; text-transform: upperc
           const key = await crypto.subtle.importKey("raw", unb64(live[2]), "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
           const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(pl))));
           const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
-          if (my === gen) sigLink = String(kv.ap).split("#")[0] + "#fg=" + live[1] + "." + b64u(all);
+          if (my === gen) sigLink = new URL("ok.html", location.href.split("#")[0]).href + "#fg=" + live[1] + "." + b64u(all);
         } catch { sigLink = ""; }
         if (my === gen) upd();
       };
