@@ -1609,7 +1609,7 @@ return function (text, level) { var q = new QR(-1, L[level || "M"]); q.addData(t
         sh.querySelector("#sgClr").addEventListener("click", () => { strokes = []; redraw(); pack(); });
         requestAnimationFrame(size); addEventListener("resize", size);
       }
-      const msg = (mitLink) => { const now = new Date(); return `✅ Auftragsfreigabe: Ich, ${n.value.trim()}, beauftrage die Arbeiten laut Kostenvoranschlag${kv.n ? " " + kv.n : ""} über voraussichtlich ${eur(kv.s)} an ${d.a || "meinem Auto"}${d.z ? " (" + d.z + ")" : ""}. Freigegeben am ${now.toLocaleDateString("de-DE")} um ${now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr.${mitLink && sigLink ? "\n\n✍️ Meine Unterschrift (für die Werkstatt):\n" + sigLink : ""}`; };
+      const msg = (mitLink) => { const now = new Date(); return `✅ Auftrag freigegeben${kv.n ? " – " + kv.n : ""} · ${eur(kv.s)} · ${d.z || d.a || ""}\n✍️ ${n.value.trim()}, ${now.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })} ${now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}${mitLink && sigLink ? "\n" + sigLink : ""}`; };
       const canImg = () => false && (() => { try { return !!(sigFile && navigator.canShare && navigator.canShare({ files: [sigFile] })); } catch { return false; } })();
       const upd = () => {
         const ok = c.checked && n.value.trim().length > 1 && (!canSig || !!sigLink); snd.setAttribute("aria-disabled", String(!ok));
