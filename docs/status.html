@@ -114,6 +114,18 @@ h2 { margin: 0; font-size: .74rem; letter-spacing: .09em; text-transform: upperc
 .sheet input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--good); flex: none; margin-top: 1px; }
 .sheet input[type=text] { width: 100%; font: inherit; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); color: var(--fg); }
 .sheet .btn[aria-disabled=true] { opacity: .45; pointer-events: none; }
+.sheet .in { max-height: 100dvh; overflow-y: auto; }
+.sg { position: relative; width: 100%; aspect-ratio: 2.4 / 1; background: #fff; border: 2px dashed #c9c9c4; border-radius: 14px; touch-action: none; overflow: hidden; }
+.sg canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+.sg .ln { position: absolute; left: 7%; right: 7%; bottom: 24%; border-bottom: 2px solid #b5b9bf; pointer-events: none; }
+.sg .hn { position: absolute; left: 7%; bottom: 8%; font-size: .78rem; color: #8a8f96; pointer-events: none; }
+.sg.has .hn { display: none; }
+.sgrow { display: flex; justify-content: space-between; align-items: center; font-size: .82rem; color: var(--muted); }
+.sgrow button { font: inherit; font-weight: 700; color: var(--fg); background: none; border: 0; padding: 6px 2px; text-decoration: underline; cursor: pointer; }
+.sent { display: flex; flex-direction: column; gap: 8px; }
+.badge svg { width: 18px; height: 18px; flex: none; }
+.sent .badge { align-self: flex-start; }
+.sent a { color: var(--fg); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .live { animation: none; } .ring .bar { transition: none; } }
 </style>
 </head>
@@ -142,6 +154,9 @@ h2 { margin: 0; font-size: .74rem; letter-spacing: .09em; text-transform: upperc
     const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(j.iv) }, key, unb64(j.ct));
     return JSON.parse(new TextDecoder().decode(pt));
   }
+  const sentKey = () => live ? "fg-" + live[1] : "";
+  const sentAt = () => { try { return sentKey() && localStorage.getItem(sentKey()); } catch { return null; } };
+  const b64u = (u) => { let b = ""; u.forEach((x) => (b += String.fromCharCode(x))); return btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
   async function decode() {
     const h = location.hash.replace(/^#/, "");
     live = /^([a-z0-9]{8,12})\.([A-Za-z0-9_-]{20,})$/.exec(h);
@@ -223,7 +238,7 @@ h2 { margin: 0; font-size: .74rem; letter-spacing: .09em; text-transform: upperc
         <div class="kv">${kv.p.map(([t, b]) => `<div class="row"><span>${esc(t)}</span><b>${eur(b)}</b></div>`).join("")}
         <div class="tot"><span>${kv.st === "ok" ? "Freigegeben" : "Voraussichtlich"}</span><b>${eur(kv.s)}</b></div></div>
         <div class="kvsub">${kv.ku ? "Gemäß § 19 UStG ohne Umsatzsteuer." : "Inklusive 19 % MwSt."} Sollten sich Mehrarbeiten ergeben, melden wir uns vorher bei Ihnen.</div>
-        ${kv.st === "offen" && d.t ? `<div class="kvact"><button type="button" class="btn ok" id="kvOk">${svg('<path d="M20 6L9 17l-5-5"/>', 3)}Auftrag freigeben</button><a class="btn ghost" id="kvAsk" href="#">Rückfrage</a></div>` : st2}
+        ${kv.st === "offen" && d.t ? (sentAt() ? `<div class="sent"><span class="badge">${svg('<path d="M20 6L9 17l-5-5"/>', 3)}Freigabe gesendet</span><span class="kvsub">Die Werkstatt bestätigt gleich – dann steht hier „Freigegeben“. Nicht angekommen? <a href="#" id="kvOk2">Noch einmal senden</a></span></div>` : `<div class="kvact"><button type="button" class="btn ok" id="kvOk">${svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 2.4)}Freigeben &amp; unterschreiben</button><a class="btn ghost" id="kvAsk" href="#">Rückfrage</a></div>`) : st2}
       </section>`);
     }
     if (d.u) { const t = new Date(d.u); h.push(`<div class="foot">${d.live ? '<span class="live" aria-hidden="true"></span>Aktualisiert sich automatisch · ' : ""}Stand ${t.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}, ${t.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr</div>`); }
@@ -237,25 +252,65 @@ h2 { margin: 0; font-size: .74rem; letter-spacing: .09em; text-transform: upperc
     }));
     const kvAsk = document.getElementById("kvAsk");
     if (kvAsk) kvAsk.href = waUrl(`Hallo, ich habe eine Frage zum Kostenvoranschlag${kv.n ? " " + kv.n : ""} für ${d.a || "mein Auto"}${d.z ? " (" + d.z + ")" : ""}: `);
-    const kvOk = document.getElementById("kvOk");
-    if (kvOk) kvOk.addEventListener("click", () => {
+    const kvOk = document.getElementById("kvOk") || document.getElementById("kvOk2");
+    if (kvOk) kvOk.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      const canSig = !!(live && kv.ap && window.crypto && crypto.subtle);
       const sh = document.createElement("div"); sh.className = "sheet"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", "Auftrag freigeben");
       sh.innerHTML = `<div class="in"><h3>Auftrag freigeben</h3>
-        <label><input type="checkbox" id="kvC"> <span>Ich beauftrage die Arbeiten laut Kostenvoranschlag${kv.n ? " " + esc(kv.n) : ""} über voraussichtlich <b>${eur(kv.s)}</b> an ${esc(d.a || "meinem Auto")}${d.z ? " (" + esc(d.z) + ")" : ""}.</span></label>
+        <label><input type="checkbox" id="kvC"> <span>Ich beauftrage die Arbeiten laut Kostenvoranschlag${kv.n ? " " + esc(kv.n) : ""} über voraussichtlich <b>${eur(kv.s)}</b> an ${esc(d.a || "meinem Auto")}${d.z ? " (" + esc(d.z) + ")" : ""}. Mehrarbeiten nur nach Rücksprache.</span></label>
         <input type="text" id="kvN" placeholder="Ihr Name" value="${esc(d.k || "")}" autocomplete="name">
+        ${canSig ? `<div class="sg" id="sg"><canvas></canvas><div class="ln"></div><span class="hn">✕ hier mit dem Finger unterschreiben</span></div>
+        <div class="sgrow"><span>Ihre Unterschrift</span><button type="button" id="sgClr">Löschen</button></div>` : ""}
         <a class="btn ok" id="kvSend" aria-disabled="true" href="#">${svg('<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>')}Freigabe per WhatsApp senden</a>
         <button type="button" class="btn ghost" id="kvX">Abbrechen</button></div>`;
       document.body.append(sh);
       const c = sh.querySelector("#kvC"), n = sh.querySelector("#kvN"), snd = sh.querySelector("#kvSend");
-      const upd = () => {
-        const ok = c.checked && n.value.trim().length > 1; snd.setAttribute("aria-disabled", String(!ok));
-        const now = new Date();
-        snd.href = ok ? waUrl(`✅ Auftragsfreigabe: Ich, ${n.value.trim()}, beauftrage die Arbeiten laut Kostenvoranschlag${kv.n ? " " + kv.n : ""} über voraussichtlich ${eur(kv.s)} an ${d.a || "meinem Auto"}${d.z ? " (" + d.z + ")" : ""}. Freigegeben am ${now.toLocaleDateString("de-DE")} um ${now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr.`) : "#";
+      // Unterschriftfeld
+      let strokes = [], cur = null, W = 0, H = 0, sigLink = "", gen = 0;
+      const wrap = sh.querySelector("#sg"), cv = wrap && wrap.querySelector("canvas"), ctx = cv && cv.getContext("2d");
+      const redraw = () => { if (!ctx) return; ctx.clearRect(0, 0, W, H); ctx.strokeStyle = "#0b1b3a"; ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        strokes.forEach((st) => { ctx.beginPath(); ctx.moveTo(st[0] * W, st[1] * H); for (let i = 2; i < st.length; i += 2) ctx.lineTo(st[i] * W, st[i + 1] * H); if (st.length === 2) ctx.lineTo(st[0] * W + .1, st[1] * H); ctx.stroke(); });
+        wrap.classList.toggle("has", !!strokes.length); };
+      const size = () => { if (!cv) return; const r = wrap.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); redraw(); };
+      const pt = (e) => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+      // Unterschrift verschlüsselt in einen Link packen, den nur die Werkstatt öffnen kann
+      const pack = async () => {
+        const my = ++gen; sigLink = "";
+        if (!strokes.length) return upd();
+        let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+        strokes.forEach((st) => st.forEach((v, i) => { if (i % 2) { y0 = Math.min(y0, v); y1 = Math.max(y1, v); } else { x0 = Math.min(x0, v); x1 = Math.max(x1, v); } }));
+        const pd = .03; x0 = Math.max(0, x0 - pd); y0 = Math.max(0, y0 - pd * 2); x1 = Math.min(1, x1 + pd); y1 = Math.min(1, y1 + pd * 2);
+        const bw = Math.max(.05, x1 - x0), bh = Math.max(.05, y1 - y0), bytes = [];
+        strokes.forEach((st) => { let lx = -9, ly = -9; for (let i = 0; i < st.length; i += 2) { const qx = Math.round((st[i] - x0) / bw * 250), qy = Math.round((st[i + 1] - y0) / bh * 250); if (i && i < st.length - 2 && Math.abs(qx - lx) + Math.abs(qy - ly) < 3) continue; bytes.push(qx, qy); lx = qx; ly = qy; } bytes.push(255); });
+        const pl = { n: n.value.trim(), t: Date.now(), kv: kv.n || "", s: kv.s, r: Math.round(bw * W / (bh * H) * 100) / 100, g: b64u(new Uint8Array(bytes.slice(0, 2400))) };
+        try {
+          const key = await crypto.subtle.importKey("raw", unb64(live[2]), "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
+          const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(pl))));
+          const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
+          if (my === gen) sigLink = String(kv.ap).split("#")[0] + "#fg=" + live[1] + "." + b64u(all);
+        } catch { sigLink = ""; }
+        if (my === gen) upd();
       };
-      c.addEventListener("change", upd); n.addEventListener("input", upd); upd();
-      snd.addEventListener("click", () => setTimeout(() => sh.remove(), 400));
-      sh.querySelector("#kvX").addEventListener("click", () => sh.remove());
-      sh.addEventListener("click", (e) => { if (e.target === sh) sh.remove(); });
+      if (cv) {
+        cv.addEventListener("pointerdown", (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = pt(e); strokes.push(cur); redraw(); });
+        cv.addEventListener("pointermove", (e) => { if (!cur) return; e.preventDefault(); const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; evs.forEach((q) => { const [x, y] = pt(q), k = cur.length; if (Math.hypot((x - cur[k - 2]) * W, (y - cur[k - 1]) * H) > 1.5) cur.push(x, y); }); redraw(); });
+        const end = () => { if (cur) { cur = null; pack(); } };
+        cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+        sh.querySelector("#sgClr").addEventListener("click", () => { strokes = []; redraw(); pack(); });
+        requestAnimationFrame(size); addEventListener("resize", size);
+      }
+      const upd = () => {
+        const ok = c.checked && n.value.trim().length > 1 && (!canSig || !!sigLink); snd.setAttribute("aria-disabled", String(!ok));
+        const now = new Date();
+        snd.href = ok ? waUrl(`✅ Auftragsfreigabe: Ich, ${n.value.trim()}, beauftrage die Arbeiten laut Kostenvoranschlag${kv.n ? " " + kv.n : ""} über voraussichtlich ${eur(kv.s)} an ${d.a || "meinem Auto"}${d.z ? " (" + d.z + ")" : ""}. Freigegeben am ${now.toLocaleDateString("de-DE")} um ${now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr.${sigLink ? "\n\n✍️ Meine Unterschrift (für die Werkstatt):\n" + sigLink : ""}`) : "#";
+      };
+      let nt = 0;
+      c.addEventListener("change", upd); n.addEventListener("input", () => { upd(); clearTimeout(nt); nt = setTimeout(pack, 400); }); upd();
+      const close = () => { removeEventListener("resize", size); sh.remove(); };
+      snd.addEventListener("click", () => { try { if (sentKey()) localStorage.setItem(sentKey(), String(Date.now())); } catch {} setTimeout(() => { close(); render(d); }, 400); });
+      sh.querySelector("#kvX").addEventListener("click", close);
+      sh.addEventListener("click", (e) => { if (e.target === sh) close(); });
     });
     if (d.t) {
       const tel = String(d.t).replace(/[^\d+]/g, "");
