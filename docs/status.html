@@ -280,15 +280,33 @@ h2 { margin: 0; font-size: .74rem; letter-spacing: .09em; text-transform: upperc
         if (!strokes.length) return upd();
         let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
         strokes.forEach((st) => st.forEach((v, i) => { if (i % 2) { y0 = Math.min(y0, v); y1 = Math.max(y1, v); } else { x0 = Math.min(x0, v); x1 = Math.max(x1, v); } }));
-        const pd = .03; x0 = Math.max(0, x0 - pd); y0 = Math.max(0, y0 - pd * 2); x1 = Math.min(1, x1 + pd); y1 = Math.min(1, y1 + pd * 2);
-        const bw = Math.max(.05, x1 - x0), bh = Math.max(.05, y1 - y0), bytes = [];
-        strokes.forEach((st) => { let lx = -9, ly = -9; for (let i = 0; i < st.length; i += 2) { const qx = Math.round((st[i] - x0) / bw * 250), qy = Math.round((st[i + 1] - y0) / bh * 250); if (i && i < st.length - 2 && Math.abs(qx - lx) + Math.abs(qy - ly) < 3) continue; bytes.push(qx, qy); lx = qx; ly = qy; } bytes.push(255); });
-        const pl = { n: n.value.trim(), t: Date.now(), kv: kv.n || "", s: kv.s, r: Math.round(bw * W / (bh * H) * 100) / 100, g: b64u(new Uint8Array(bytes.slice(0, 2400))) };
+        const pd = .01; x0 = Math.max(0, x0 - pd); y0 = Math.max(0, y0 - pd); x1 = Math.min(1, x1 + pd); y1 = Math.min(1, y1 + pd);
+        const bw = Math.max(.05, x1 - x0), bh = Math.max(.05, y1 - y0), G = 127;
+        // Linie vereinfachen (Douglas-Peucker), damit der Link kurz bleibt
+        const rdp = (pts, eps) => {
+          const n2 = pts.length / 2; if (n2 < 3) return pts;
+          const keep = new Uint8Array(n2); keep[0] = keep[n2 - 1] = 1; const stack = [[0, n2 - 1]];
+          while (stack.length) { const [a0, b0] = stack.pop(); const ax = pts[a0 * 2], ay = pts[a0 * 2 + 1], bx = pts[b0 * 2], by = pts[b0 * 2 + 1], L = Math.hypot(bx - ax, by - ay) || 1; let md = 0, mi = -1;
+            for (let i = a0 + 1; i < b0; i++) { const d = Math.abs((bx - ax) * (ay - pts[i * 2 + 1]) - (ax - pts[i * 2]) * (by - ay)) / L; if (d > md) { md = d; mi = i; } }
+            if (md > eps) { keep[mi] = 1; stack.push([a0, mi], [mi, b0]); } }
+          const out = []; for (let i = 0; i < n2; i++) if (keep[i]) out.push(pts[i * 2], pts[i * 2 + 1]); return out;
+        };
+        const nm = new TextEncoder().encode(n.value.trim()).slice(0, 40), mins = Math.max(0, Math.round((Date.now() - Date.UTC(2026, 0, 1)) / 60000));
+        const bytes = [2, (mins >> 16) & 255, (mins >> 8) & 255, mins & 255, Math.min(255, Math.round(bw * W / (bh * H) * 20)), nm.length, ...nm];
+        const zz = (d) => (d << 1) ^ (d >> 31);
+        strokes.forEach((st) => {
+          let q = [];
+          for (let i = 0; i < st.length; i += 2) { const qx = Math.round((st[i] - x0) / bw * G), qy = Math.round((st[i + 1] - y0) / bh * G), k = q.length; if (!k || qx !== q[k - 2] || qy !== q[k - 1]) q.push(qx, qy); }
+          q = rdp(q, 0.9);
+          for (let o = 0; o < q.length; o += 2 * 200) { const part = q.slice(Math.max(0, o - 2), o + 400); const cnt = part.length / 2; bytes.push(cnt, part[0], part[1]); for (let i = 2; i < part.length; i += 2) bytes.push(zz(part[i] - part[i - 2]), zz(part[i + 1] - part[i - 1])); }
+        });
+        let plain = new Uint8Array(bytes);
+        try { if (window.CompressionStream) { const z = new Uint8Array(await new Response(new Blob([plain.slice(1)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); if (z.length + 1 < plain.length) { const t = new Uint8Array(z.length + 1); t[0] = 3; t.set(z, 1); plain = t; } } } catch {}
         try {
-          const key = await crypto.subtle.importKey("raw", unb64(live[2]), "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
-          const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(pl))));
-          const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
-          if (my === gen) sigLink = new URL("ok.html", location.href.split("#")[0]).href + "#fg=" + live[1] + "." + b64u(all);
+          const key = await crypto.subtle.importKey("raw", unb64(live[2]), "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(8));
+          const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, tagLength: 64 }, key, plain));
+          const all = new Uint8Array(8 + ct.length); all.set(iv); all.set(ct, 8);
+          if (my === gen) sigLink = new URL("ok", location.href.split("#")[0]).href + "#" + live[1] + "." + b64u(all);
         } catch { sigLink = ""; }
         if (my === gen) upd();
       };

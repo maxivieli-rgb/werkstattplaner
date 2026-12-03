@@ -40,7 +40,7 @@ button.ok { background: var(--good); }
 </main>
 <script>
 (function () {
-  var ok = /^#fg=[a-z0-9]{8,12}\.[A-Za-z0-9_-]{30,}$/.test(location.hash);
+  var ok = /^#(fg=)?[a-z0-9]{8,12}\.[A-Za-z0-9_-]{20,}$/.test(location.hash);
   var b = document.getElementById("cp"), t = document.getElementById("t");
   if (!ok) { t.textContent = "Dieser Link ist unvollständig. Bitte die ganze WhatsApp-Nachricht kopieren."; t.className = "err"; b.hidden = true; return; }
   b.addEventListener("click", function () {
