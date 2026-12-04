@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Digitales Scheckheft</title>
+<meta property="og:title" content="📗 Digitales Scheckheft">
+<meta property="og:description" content="Alle Services an Ihrem Auto auf einen Blick.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+/* Scheckheft: dunkles Band mit Werkstatt-Logo, darunter Fahrzeugkarte, "Als Nächstes fällig" und die Service-Zeitleiste. */
+:root {
+  --bg: #f4f3f0; --card: #ffffff; --fg: #17181b; --muted: #6c6f77; --line: #e6e4df; --soft: #f6f5f2;
+  --band: #16171b; --band-fg: #f4f4f5; --band-muted: #a3a6ae;
+  --accent: #f0600f; --accent-2: #ff8a3d; --accent-soft: #fff0e6; --good: #1f9d55; --good-soft: #e3f5ea; --warn: #c2410c; --warn-soft: #ffedd5; --bad: #c0392b; --bad-soft: #fde8e6;
+  --display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --body: "Manrope", -apple-system, system-ui, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0f1013; --card: #1b1c21; --fg: #f1f1f3; --muted: #9c9fa8; --line: #2b2d33; --soft: #222329; --band: #0b0b0d; --accent: #ff7a2e; --accent-2: #ffa060; --accent-soft: #3a2316; --good: #43c97b; --good-soft: #14301f; --warn: #fb923c; --warn-soft: #3a2412; --bad: #f87171; --bad-soft: #3a1717; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0f1013; --card: #1b1c21; --fg: #f1f1f3; --muted: #9c9fa8; --line: #2b2d33; --soft: #222329; --band: #0b0b0d; --accent: #ff7a2e; --accent-2: #ffa060; --accent-soft: #3a2316; --good: #43c97b; --good-soft: #14301f; --warn: #fb923c; --warn-soft: #3a2412; --bad: #f87171; --bad-soft: #3a1717; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
+.band { background: radial-gradient(120% 140% at 85% -20%, color-mix(in srgb, var(--accent) 40%, transparent), transparent 55%), var(--band); color: var(--band-fg); padding-top: env(safe-area-inset-top, 0px); }
+.wrap { max-width: 560px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.band .wrap { padding-block: 22px 78px; display: flex; align-items: center; gap: 12px; }
+.mark { width: 46px; height: 30px; flex: none; }
+.shop { font-family: var(--display); font-weight: 700; font-size: 1.15rem; letter-spacing: -.01em; line-height: 1.15; }
+.sub { color: var(--band-muted); font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+main.wrap { margin-top: -60px; padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, .07); }
+.car { display: flex; flex-direction: column; gap: 12px; }
+.car h1 { margin: 0; font-family: var(--display); font-size: 1.35rem; line-height: 1.2; letter-spacing: -.01em; }
+.plate { display: inline-flex; align-items: stretch; border: 2px solid #1c1f24; border-radius: 7px; overflow: hidden; background: #fff; color: #111; font-weight: 800; font-size: 1.05rem; letter-spacing: .06em; align-self: flex-start; }
+.plate .eu { background: #0d3f9e; color: #fff; font-size: .62rem; display: grid; place-items: end center; padding: 0 5px 3px; letter-spacing: 0; }
+.plate .nr { padding: 3px 12px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.fact { background: var(--soft); border-radius: 14px; padding: 10px 12px; }
+.fact .k { color: var(--muted); font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.fact .v { font-weight: 800; font-size: 1rem; word-break: break-all; }
+.fact.wide { grid-column: 1 / -1; }
+.fact.wide .v { letter-spacing: .04em; }
+h2 { margin: 0 0 10px; font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+.due { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dueit { border-radius: 16px; padding: 12px; background: var(--good-soft); }
+.dueit.soon { background: var(--warn-soft); }
+.dueit.over { background: var(--bad-soft); }
+.dueit .k { font-size: .78rem; font-weight: 700; color: var(--muted); }
+.dueit .v { font-family: var(--display); font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
+.dueit .s { font-size: .8rem; font-weight: 700; color: var(--good); }
+.dueit.soon .s { color: var(--warn); }
+.dueit.over .s { color: var(--bad); }
+.tl { list-style: none; margin: 0; padding: 0; position: relative; }
+.tl::before { content: ""; position: absolute; left: 11px; top: 8px; bottom: 8px; width: 2px; background: var(--line); }
+.ev { position: relative; padding: 0 0 18px 36px; }
+.ev:last-child { padding-bottom: 0; }
+.ev::before { content: ""; position: absolute; left: 4px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.ev.alt::before { background: var(--muted); box-shadow: 0 0 0 4px var(--soft); }
+.ev .hd { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.ev .dt { font-weight: 800; }
+.ev .km { color: var(--muted); font-weight: 700; font-size: .9rem; }
+.ev ul { margin: 6px 0 0; padding-left: 18px; }
+.ev li { margin: 2px 0; }
+.ev .tl2 { color: var(--muted); font-size: .86rem; margin-top: 6px; }
+.ev .nr { color: var(--muted); font-size: .78rem; margin-top: 4px; }
+.count { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.empty, .msg { text-align: center; color: var(--muted); padding: 24px 8px; }
+.msg h1 { font-family: var(--display); color: var(--fg); font-size: 1.2rem; margin: 0 0 6px; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); }
+.bar .wrap { display: flex; gap: 10px; }
+.btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-radius: 14px; border: 0; font: 700 1rem var(--body); text-decoration: none; cursor: pointer; background: var(--accent); color: #fff; }
+.btn.ghost { background: var(--card); color: var(--fg); border: 1px solid var(--line); flex: 0 0 auto; padding: 0 16px; }
+.btn svg { width: 20px; height: 20px; }
+.foot { text-align: center; color: var(--muted); font-size: .78rem; }
+@media print {
+  :root { --bg: #fff; --card: #fff; --fg: #000; --soft: #f3f3f3; --line: #ddd; color-scheme: light; }
+  .bar { display: none; }
+  body { background: #fff; }
+  .band { background: #16171b !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .card { box-shadow: none; break-inside: avoid; }
+  .ev { break-inside: avoid; }
+  main.wrap { padding-bottom: 0; }
+  .dueit, .fact, .plate .eu, .ev::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <svg class="mark" viewBox="0 0 68 34" aria-hidden="true"><rect x="0" y="2" width="68" height="6" fill="#ff6a1a"/><rect x="20" y="14" width="48" height="6" fill="#ff6a1a"/><rect x="40" y="26" width="28" height="6" fill="#ff6a1a"/></svg>
+  <div><div class="shop" id="shop">Werkstatt</div><div class="sub" id="sub">Digitales Scheckheft</div></div>
+</div></header>
+<main class="wrap" id="app"><div class="card msg">Lade Scheckheft …</div></main>
+<nav class="bar" id="bar" hidden><div class="wrap" id="barIn"></div></nav>
+<script>
+(function () {
+  "use strict";
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const unb64 = (b) => { b = b.replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "="; const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+  const dFull = (iso) => { const d = new Date(String(iso).slice(0, 10) + "T12:00"); return isNaN(d) ? "" : d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }); };
+  const km = (v) => v ? Number(v).toLocaleString("de-DE") + " km" : "";
+  const MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+  const app = document.getElementById("app");
+  const svg = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const waUrl = (tel, text) => { let t = String(tel || "").replace(/[^\d+]/g, ""); if (t.startsWith("+")) t = t.slice(1); else if (t.startsWith("00")) t = t.slice(2); else if (t.startsWith("0")) t = "49" + t.slice(1); return "https://wa.me/" + t + "?text=" + encodeURIComponent(text); };
+  function dueBox(label, iso, monthOnly) {
+    if (!iso) return "";
+    let end, txt;
+    if (monthOnly) { const [y, m] = iso.split("-").map(Number); end = new Date(y, m, 0, 12); txt = MON[m - 1] + " " + y; }
+    else { end = new Date(iso + "T12:00"); txt = dFull(iso); }
+    const days = Math.round((end - new Date()) / 864e5);
+    const cls = days < 0 ? "over" : days <= 45 ? "soon" : "";
+    const st = days < 0 ? "überfällig" : days <= 45 ? (days <= 1 ? "jetzt fällig" : "in " + days + " Tagen") : "alles im grünen Bereich";
+    return `<div class="dueit ${cls}"><div class="k">${label}</div><div class="v">${esc(txt)}</div><div class="s">${st}</div></div>`;
+  }
+  function render(d) {
+    document.getElementById("shop").textContent = d.w || "Werkstatt";
+    document.title = "Scheckheft · " + (d.a || d.z || "Fahrzeug") + (d.w ? " · " + d.w : "");
+    const facts = [["Erstzulassung", d.ez ? dFull(d.ez) : ""], ["Letzter km-Stand", km((d.e || []).find((x) => x.km) ? d.e.find((x) => x.km).km : "")], ["FIN", d.fin]].filter(([, v]) => v);
+    const ev = (d.e || []).map((x) => `<li class="ev${x.alt ? " alt" : ""}">
+      <div class="hd"><span class="dt">${esc(dFull(x.d) || "–")}</span>${x.km ? `<span class="km">${esc(km(x.km))}</span>` : ""}</div>
+      ${(x.ar || []).length ? `<ul>${x.ar.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+      ${(x.tl || []).length ? `<div class="tl2">Teile: ${x.tl.map(esc).join(", ")}</div>` : ""}
+      ${x.nr ? `<div class="nr">Rechnung ${esc(x.nr)}</div>` : x.alt ? `<div class="nr">nachgetragen</div>` : ""}
+    </li>`).join("");
+    const due = dueBox("TÜV / HU", d.hu, true) + dueBox("Ölwechsel", d.oel, false);
+    app.innerHTML = `
+      <section class="card car" aria-label="Fahrzeug">
+        <h1>${esc(d.a || "Ihr Fahrzeug")}</h1>
+        ${d.z ? `<div class="plate" aria-label="Kennzeichen"><span class="eu">D</span><span class="nr">${esc(d.z.toUpperCase())}</span></div>` : ""}
+        ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div class="fact${k === "FIN" ? " wide" : ""}"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join("")}</div>` : ""}
+      </section>
+      ${due ? `<section class="card"><h2>Als Nächstes fällig</h2><div class="due">${due}</div></section>` : ""}
+      <section class="card"><h2>Service-Historie <span class="count">· ${(d.e || []).length} ${(d.e || []).length === 1 ? "Eintrag" : "Einträge"}</span></h2>
+        ${ev ? `<ol class="tl">${ev}</ol>` : `<div class="empty">Noch keine Einträge – nach dem ersten Service steht er hier.</div>`}
+      </section>
+      <div class="foot">${esc(d.w || "")}${d.ad ? " · " + esc(d.ad) : ""}${d.u ? `<br>Stand ${new Date(d.u * 60000).toLocaleDateString("de-DE")}` : ""}</div>`;
+    const bar = document.getElementById("barIn"); bar.innerHTML = "";
+    if (d.t) {
+      const a = document.createElement("a"); a.className = "btn"; a.target = "_blank"; a.rel = "noopener";
+      a.href = waUrl(d.t, `Hallo, ich hätte gern einen Termin für meinen ${d.a || "Wagen"}${d.z ? " (" + d.z + ")" : ""}.`);
+      a.innerHTML = svg('<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>') + "Termin anfragen";
+      bar.append(a);
+    }
+    const pr = document.createElement("button"); pr.type = "button"; pr.className = "btn ghost"; pr.setAttribute("aria-label", "Als PDF speichern oder drucken");
+    pr.innerHTML = svg('<path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>') + "PDF";
+    pr.onclick = () => window.print();
+    bar.append(pr);
+    document.getElementById("bar").hidden = false;
+  }
+  function msg(t, s) { app.innerHTML = `<div class="card msg"><h1>${esc(t)}</h1>${esc(s || "")}</div>`; }
+  async function go() {
+    const m = /^#([a-z0-9]{8,12})\.([A-Za-z0-9_-]{20,})$/.exec(location.hash);
+    if (!m) { msg("Link unvollständig", "Bitte den QR-Code noch einmal scannen."); return; }
+    try {
+      const r = await fetch(`s/${m[1]}.json?t=${Date.now()}`, { cache: "no-store" });
+      if (r.status === 404) { msg("Gleich da", "Das Scheckheft wird gerade eingerichtet – bitte in ein paar Minuten noch einmal öffnen."); return; }
+      if (!r.ok) throw new Error("http");
+      const j = await r.json();
+      if (j.gone) { msg("Nicht mehr verfügbar", "Dieses Scheckheft wurde von der Werkstatt entfernt."); return; }
+      const key = await crypto.subtle.importKey("raw", unb64(m[2]), "AES-GCM", false, ["decrypt"]);
+      const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(j.iv) }, key, unb64(j.ct));
+      render(JSON.parse(new TextDecoder().decode(pt)));
+    } catch (e) { msg("Konnte nicht geladen werden", "Bitte Internetverbindung prüfen und noch einmal öffnen."); }
+  }
+  go(); addEventListener("hashchange", go);
+})();
+</script>
+</body>
+</html>
